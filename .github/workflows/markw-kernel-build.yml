@@ -39,7 +39,15 @@ jobs:
             bc bison build-essential ca-certificates curl flex git \
             kmod libelf-dev libssl-dev perl python3 xz-utils
 
+      - name: Restore Android toolchains cache
+        id: toolchain-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: toolchains
+          key: markw-android15-clang-r522817-aosp-gcc49-v1
+
       - name: Fetch Android 15 Clang and GCC binutils
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -64,6 +72,8 @@ jobs:
           for tool in ar as size strip nm cpp gcc objcopy objdump readelf elfedit; do
             ln -sf "arm-linux-androideabi-$tool" "$ARM_BIN/arm-linux-androidkernel-$tool"
           done
+          ln -sf aarch64-linux-android-ld.bfd "$A64_BIN/aarch64-linux-androidkernel-ld"
+          ln -sf arm-linux-androideabi-ld.bfd "$ARM_BIN/arm-linux-androidkernel-ld"
 
           echo "$A64_BIN" >> "$GITHUB_PATH"
           echo "$ARM_BIN" >> "$GITHUB_PATH"
@@ -77,6 +87,20 @@ jobs:
           test -x "$ARM_BIN/arm-linux-androidkernel-as"
           clang --version
           ld.lld --version | head -n 1
+
+      - name: Save Android toolchains cache
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: toolchains
+          key: markw-android15-clang-r522817-aosp-gcc49-v1
+
+      - name: Configure Android toolchain PATH
+        shell: bash
+        run: |
+          echo "$GITHUB_WORKSPACE/toolchains/clang/clang-r522817/bin" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/toolchains/aarch64/bin" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/toolchains/arm/bin" >> "$GITHUB_PATH"
 
       - name: Configure Markw defconfig
         run: |
@@ -118,15 +142,15 @@ jobs:
               "button 3 high": r"btn_high\[3\]\s*=\s*510\s*;",
               "button 4 low": r"btn_low\[4\]\s*=\s*530\s*;",
               "button 4 high": r"btn_high\[4\]\s*=\s*540\s*;",
-              "Markw keycode 1": r"\.key_code\[1\]\s*=\s*BTN_1\s*,",
-              "Markw keycode 2": r"\.key_code\[2\]\s*=\s*BTN_2\s*,",
+              "Markw keycode 1": r"\.key_code\[1\]\s*=\s*(?:0x0*101|257)\s*,",
+              "Markw keycode 2": r"\.key_code\[2\]\s*=\s*(?:0x0*102|258)\s*,",
               "Markw max headset voltage": r"v_hs_max[\s\S]{0,256}?1600",
           }
           missing = [name for name, pattern in required.items()
                      if not re.search(pattern, text)]
           if missing:
               raise SystemExit("Missing preprocessed Markw settings: " + ", ".join(missing))
-          print("Verified Markw BTN_1/BTN_2 mappings, all five threshold pairs and v_hs_max=1600.")
+          print("Verified Markw BTN_1=257/0x101 and BTN_2=258/0x102 mappings, all five threshold pairs and v_hs_max=1600.")
           PY
 
       - name: Build compressed kernel with appended DTB
