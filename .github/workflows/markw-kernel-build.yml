@@ -50,8 +50,22 @@ jobs:
           git clone --depth=1 --single-branch --branch android10-release \
             https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9 \
             "$GITHUB_WORKSPACE/toolchains/arm"
-          echo "$GITHUB_WORKSPACE/toolchains/aarch64/bin" >> "$GITHUB_PATH"
-          echo "$GITHUB_WORKSPACE/toolchains/arm/bin" >> "$GITHUB_PATH"
+          A64_BIN="$GITHUB_WORKSPACE/toolchains/aarch64/bin"
+          ARM_BIN="$GITHUB_WORKSPACE/toolchains/arm/bin"
+          for tool in ar as size strip nm cpp gcc objcopy objdump readelf; do
+            ln -sf "aarch64-linux-android-$tool" "$A64_BIN/aarch64-linux-androidkernel-$tool"
+          done
+          ln -sf aarch64-linux-android-ld.bfd "$A64_BIN/aarch64-linux-androidkernel-ld"
+          for tool in ar as size strip nm cpp gcc objcopy objdump readelf; do
+            ln -sf "arm-linux-androideabi-$tool" "$ARM_BIN/arm-linux-androidkernel-$tool"
+          done
+          ln -sf arm-linux-androideabi-ld.bfd "$ARM_BIN/arm-linux-androidkernel-ld"
+          echo "$A64_BIN" >> "$GITHUB_PATH"
+          echo "$ARM_BIN" >> "$GITHUB_PATH"
+          test -x "$A64_BIN/aarch64-linux-androidkernel-gcc"
+          test -x "$A64_BIN/aarch64-linux-androidkernel-ld"
+          test -x "$ARM_BIN/arm-linux-androidkernel-gcc"
+          test -x "$ARM_BIN/arm-linux-androidkernel-ld"
           aarch64-linux-androidkernel-gcc --version
           arm-linux-androidkernel-gcc --version
           aarch64-linux-androidkernel-ld --version | head -n 1
