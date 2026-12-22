@@ -62,6 +62,7 @@ jobs:
           ln -sf arm-linux-androideabi-ld.bfd "$ARM_BIN/arm-linux-androidkernel-ld"
           echo "$A64_BIN" >> "$GITHUB_PATH"
           echo "$ARM_BIN" >> "$GITHUB_PATH"
+          export PATH="$A64_BIN:$ARM_BIN:$PATH"
           test -x "$A64_BIN/aarch64-linux-androidkernel-gcc"
           test -x "$A64_BIN/aarch64-linux-androidkernel-ld"
           test -x "$ARM_BIN/arm-linux-androidkernel-gcc"
