@@ -37,7 +37,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ca-certificates curl flex git \
-            libelf-dev libssl-dev perl python3 xz-utils
+            kmod libelf-dev libssl-dev perl python3 xz-utils
 
       - name: Fetch Android 15 Clang and GCC binutils
         shell: bash
@@ -137,15 +137,21 @@ jobs:
           file out/arch/arm64/boot/Image.gz-dtb
           sha256sum out/arch/arm64/boot/Image.gz-dtb
 
-      - name: Build signed kernel modules
+      - name: Build and sign kernel modules
         run: |
           set -euo pipefail
           make -j2 O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             modules
-          test -s out/drivers/char/diag/diagchar.ko
-          echo "diagchar.ko built and signed with this kernel's configured module key."
+          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-androidkernel- \
+            CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
+            INSTALL_MOD_PATH=out/modules_install modules_install
+          MODULE_FILE="$(find out/modules_install -type f -name diagchar.ko -print -quit)"
+          test -n "$MODULE_FILE"
+          test -n "$(modinfo -F signer "$MODULE_FILE")"
+          modinfo "$MODULE_FILE" | grep -E '^(filename|vermagic|signer|sig_key|sig_hashalgo):'
 
       - name: Collect build artifacts
         run: |
@@ -157,7 +163,9 @@ jobs:
           cp out/vmlinux artifacts/ 2>/dev/null || true
           cp out/techpack/audio/asoc/msm8952.o artifacts/ 2>/dev/null || true
           cp out/techpack/audio/asoc/msm8952.i artifacts/ 2>/dev/null || true
-          cp out/drivers/char/diag/diagchar.ko artifacts/vendor/lib/modules/
+          MODULE_FILE="$(find out/modules_install -type f -name diagchar.ko -print -quit)"
+          test -n "$MODULE_FILE"
+          cp "$MODULE_FILE" artifacts/vendor/lib/modules/diagchar.ko
           printf 'source_commit=%s\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
           printf 'toolchain=Android 15 Clang r522817 + AOSP GCC 4.9 binutils\n' >> artifacts/BUILD-INFO.txt
           printf 'module_signature=CONFIG_MODULE_SIG_ALL; signed by this build, private key not exported\n' >> artifacts/BUILD-INFO.txt
