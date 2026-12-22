@@ -39,7 +39,7 @@ jobs:
             bc bison build-essential ca-certificates curl flex git \
             libelf-dev libssl-dev perl python3 xz-utils
 
-      - name: Fetch pinned Android GCC 4.9 toolchains
+      - name: Fetch Android 15 Clang and GCC binutils
         shell: bash
         run: |
           set -euo pipefail
@@ -50,31 +50,40 @@ jobs:
           git clone --depth=1 --single-branch --branch android10-release \
             https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9 \
             "$GITHUB_WORKSPACE/toolchains/arm"
+          git clone --depth=1 --filter=blob:none --single-branch --branch android15-release --sparse \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 \
+            "$GITHUB_WORKSPACE/toolchains/clang"
+          git -C "$GITHUB_WORKSPACE/toolchains/clang" sparse-checkout set clang-r522817
+
           A64_BIN="$GITHUB_WORKSPACE/toolchains/aarch64/bin"
           ARM_BIN="$GITHUB_WORKSPACE/toolchains/arm/bin"
-          for tool in ar as size strip nm cpp gcc objcopy objdump readelf; do
+          CLANG_BIN="$GITHUB_WORKSPACE/toolchains/clang/clang-r522817/bin"
+          for tool in ar as size strip nm cpp gcc objcopy objdump readelf elfedit; do
             ln -sf "aarch64-linux-android-$tool" "$A64_BIN/aarch64-linux-androidkernel-$tool"
           done
           ln -sf aarch64-linux-android-ld.bfd "$A64_BIN/aarch64-linux-androidkernel-ld"
-          for tool in ar as size strip nm cpp gcc objcopy objdump readelf; do
+          for tool in ar as size strip nm cpp gcc objcopy objdump readelf elfedit; do
             ln -sf "arm-linux-androideabi-$tool" "$ARM_BIN/arm-linux-androidkernel-$tool"
           done
           ln -sf arm-linux-androideabi-ld.bfd "$ARM_BIN/arm-linux-androidkernel-ld"
+
           echo "$A64_BIN" >> "$GITHUB_PATH"
           echo "$ARM_BIN" >> "$GITHUB_PATH"
-          export PATH="$A64_BIN:$ARM_BIN:$PATH"
-          test -x "$A64_BIN/aarch64-linux-androidkernel-gcc"
-          test -x "$A64_BIN/aarch64-linux-androidkernel-ld"
-          test -x "$ARM_BIN/arm-linux-androidkernel-gcc"
-          test -x "$ARM_BIN/arm-linux-androidkernel-ld"
-          aarch64-linux-androidkernel-gcc --version
-          arm-linux-androidkernel-gcc --version
-          aarch64-linux-androidkernel-ld --version | head -n 1
+          echo "$CLANG_BIN" >> "$GITHUB_PATH"
+          export PATH="$CLANG_BIN:$A64_BIN:$ARM_BIN:$PATH"
+          test -x "$CLANG_BIN/clang"
+          test -x "$CLANG_BIN/ld.lld"
+          test -x "$A64_BIN/aarch64-linux-androidkernel-elfedit"
+          test -x "$ARM_BIN/arm-linux-androidkernel-elfedit"
+          clang --version
+          ld.lld --version | head -n 1
+          aarch64-linux-androidkernel-elfedit --version | head -n 1
+          arm-linux-androidkernel-elfedit --version | head -n 1
 
       - name: Configure Markw defconfig
         run: |
           set -euo pipefail
-          make O=out ARCH=arm64 \
+          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             markw_defconfig
@@ -86,7 +95,7 @@ jobs:
       - name: Verify the Markw preprocessor branch
         run: |
           set -euo pipefail
-          make O=out ARCH=arm64 \
+          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             techpack/audio/asoc/msm8952.i
@@ -117,7 +126,7 @@ jobs:
       - name: Build compressed kernel with appended DTB
         run: |
           set -euo pipefail
-          make -j2 O=out ARCH=arm64 \
+          make -j2 O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             Image.gz-dtb
