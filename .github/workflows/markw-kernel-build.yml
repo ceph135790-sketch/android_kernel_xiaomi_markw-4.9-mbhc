@@ -117,13 +117,15 @@ jobs:
               "button 3 high": r"btn_high\[3\]\s*=\s*510\s*;",
               "button 4 low": r"btn_low\[4\]\s*=\s*530\s*;",
               "button 4 high": r"btn_high\[4\]\s*=\s*540\s*;",
+              "Markw keycode 1": r"\.key_code\[1\]\s*=\s*BTN_1\s*,",
+              "Markw keycode 2": r"\.key_code\[2\]\s*=\s*BTN_2\s*,",
               "Markw max headset voltage": r"v_hs_max[\s\S]{0,256}?1600",
           }
           missing = [name for name, pattern in required.items()
                      if not re.search(pattern, text)]
           if missing:
               raise SystemExit("Missing preprocessed Markw settings: " + ", ".join(missing))
-          print("Verified all five Markw threshold pairs and v_hs_max=1600.")
+          print("Verified Markw BTN_1/BTN_2 mappings, all five threshold pairs and v_hs_max=1600.")
           PY
 
       - name: Build compressed kernel with appended DTB
