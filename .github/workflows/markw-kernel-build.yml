@@ -90,7 +90,151 @@ jobs:
           grep -E '^(CONFIG_LOCALVERSION|CONFIG_MACH_XIAOMI_MARKW|CONFIG_MACH_XIAOMI_C6|CONFIG_MODULE_SIG|CONFIG_MODULE_SIG_FORCE|CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE)=' out/.config || true
           grep -q '^CONFIG_MACH_XIAOMI_MARKW=y$' out/.config
           ! grep -q '^CONFIG_MACH_XIAOMI_C6=y$' out/.config
-          grep -q '^CONFIG_LOCALVERSION="-Prototype-v6-Re-based"$' out/.config
+          grep -q '^CONFIG_LOCALVERSION="-Prototype-v6-Re-based"
+
+      - name: Verify the Markw preprocessor branch
+        run: |
+          set -euo pipefail
+          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-androidkernel- \
+            CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
+            techpack/audio/asoc/msm8952.i
+          PREPROCESSED=out/techpack/audio/asoc/msm8952.i
+          test -s "$PREPROCESSED"
+          grep -Fq 'btn_low[0] = 25;' "$PREPROCESSED"
+          grep -Fq 'btn_high[0] = 75;' "$PREPROCESSED"
+          grep -Fq 'btn_low[4] = 530;' "$PREPROCESSED"
+          grep -Fq 'btn_high[4] = 540;' "$PREPROCESSED"
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path("out/techpack/audio/asoc/msm8952.i").read_text(errors="replace")
+          required = {
+              "button 0 low": r"btn_low\[0\]\s*=\s*25\s*;",
+              "button 0 high": r"btn_high\[0\]\s*=\s*75\s*;",
+              "button 4 low": r"btn_low\[4\]\s*=\s*530\s*;",
+              "button 4 high": r"btn_high\[4\]\s*=\s*540\s*;",
+              "Markw headset voltage 1600": r"v_hs_max\)\s*=\s*\(1600\)",
+          }
+          missing = [name for name, pattern in required.items()
+                     if not re.search(pattern, text)]
+          if missing:
+              raise SystemExit("Missing preprocessed Markw settings: " + ", ".join(missing))
+          print("Verified preprocessed Markw MBHC thresholds, keycodes and v_hs_max.")
+          PY
+
+      - name: Build compressed kernel with appended DTB
+        run: |
+          set -euo pipefail
+          make -j2 O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-androidkernel- \
+            CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
+            Image.gz-dtb
+          test -s out/arch/arm64/boot/Image.gz-dtb
+          file out/arch/arm64/boot/Image.gz-dtb
+          sha256sum out/arch/arm64/boot/Image.gz-dtb
+
+      - name: Build signed kernel modules
+        run: |
+          set -euo pipefail
+          make -j2 O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-androidkernel- \
+            CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
+            modules
+          test -s out/drivers/char/diag/diagchar.ko
+          echo "diagchar.ko built and signed with this kernel's configured module key."
+
+      - name: Collect build artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/vendor/lib/modules
+          cp out/arch/arm64/boot/Image.gz-dtb artifacts/
+          cp out/.config artifacts/markw_defconfig.resolved
+          cp out/System.map artifacts/ 2>/dev/null || true
+          cp out/vmlinux artifacts/ 2>/dev/null || true
+          cp out/techpack/audio/asoc/msm8952.o artifacts/ 2>/dev/null || true
+          cp out/techpack/audio/asoc/msm8952.i artifacts/ 2>/dev/null || true
+          cp out/drivers/char/diag/diagchar.ko artifacts/vendor/lib/modules/
+          printf 'source_commit=%s\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
+          printf 'toolchain=Android 15 Clang r522817 + AOSP GCC 4.9 binutils\n' >> artifacts/BUILD-INFO.txt
+          printf 'module_signature=CONFIG_MODULE_SIG_ALL; signed by this build, private key not exported\n' >> artifacts/BUILD-INFO.txt
+          (cd artifacts && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+
+      - name: Upload kernel build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: markw-mbhc-kernel-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
+ out/.config
+          grep -q '^CONFIG_DIAG_CHAR=m
+
+      - name: Verify the Markw preprocessor branch
+        run: |
+          set -euo pipefail
+          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-androidkernel- \
+            CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
+            techpack/audio/asoc/msm8952.i
+          PREPROCESSED=out/techpack/audio/asoc/msm8952.i
+          test -s "$PREPROCESSED"
+          grep -Fq 'btn_low[0] = 25;' "$PREPROCESSED"
+          grep -Fq 'btn_high[0] = 75;' "$PREPROCESSED"
+          grep -Fq 'btn_low[4] = 530;' "$PREPROCESSED"
+          grep -Fq 'btn_high[4] = 540;' "$PREPROCESSED"
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path("out/techpack/audio/asoc/msm8952.i").read_text(errors="replace")
+          required = {
+              "button 0 low": r"btn_low\[0\]\s*=\s*25\s*;",
+              "button 0 high": r"btn_high\[0\]\s*=\s*75\s*;",
+              "button 4 low": r"btn_low\[4\]\s*=\s*530\s*;",
+              "button 4 high": r"btn_high\[4\]\s*=\s*540\s*;",
+              "Markw headset voltage 1600": r"v_hs_max\)\s*=\s*\(1600\)",
+          }
+          missing = [name for name, pattern in required.items()
+                     if not re.search(pattern, text)]
+          if missing:
+              raise SystemExit("Missing preprocessed Markw settings: " + ", ".join(missing))
+          print("Verified preprocessed Markw MBHC thresholds, keycodes and v_hs_max.")
+          PY
+
+      - name: Build compressed kernel with appended DTB
+        run: |
+          set -euo pipefail
+          make -j2 O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-androidkernel- \
+            CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
+            Image.gz-dtb
+          test -s out/arch/arm64/boot/Image.gz-dtb
+          file out/arch/arm64/boot/Image.gz-dtb
+          sha256sum out/arch/arm64/boot/Image.gz-dtb
+
+      - name: Collect build artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cp out/arch/arm64/boot/Image.gz-dtb artifacts/
+          cp out/.config artifacts/markw_defconfig.resolved
+          cp out/System.map artifacts/ 2>/dev/null || true
+          cp out/vmlinux artifacts/ 2>/dev/null || true
+          cp out/techpack/audio/asoc/msm8952.o artifacts/ 2>/dev/null || true
+          cp out/techpack/audio/asoc/msm8952.i artifacts/ 2>/dev/null || true
+          printf 'source_commit=%s\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
+          printf 'toolchain_aarch64=Android GCC 4.9 (android10-mainline-release)\n' >> artifacts/BUILD-INFO.txt
+          printf 'toolchain_arm32=Android GCC 4.9 (android10-release)\n' >> artifacts/BUILD-INFO.txt
+          sha256sum artifacts/* > artifacts/SHA256SUMS
+
+      - name: Upload kernel build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: markw-mbhc-kernel-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
+ out/.config
 
       - name: Verify the Markw preprocessor branch
         run: |
