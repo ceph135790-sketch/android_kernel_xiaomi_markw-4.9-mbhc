@@ -92,19 +92,14 @@ static struct wcd_mbhc_config mbhc_cfg = {
 	.swap_gnd_mic = NULL,
 	.hs_ext_micbias = false,
 	.key_code[0] = KEY_MEDIA,
-#ifdef CONFIG_MACH_XIAOMI_C6
-	.key_code[1] = BTN_1,
-	.key_code[2] = BTN_2,
-	.key_code[3] = 0,
 #ifdef CONFIG_MACH_XIAOMI_MARKW
 	.key_code[1] = BTN_1,
 	.key_code[2] = BTN_2,
 	.key_code[3] = 0,
-#else
+#elif defined(CONFIG_MACH_XIAOMI_C6)
 	.key_code[1] = KEY_VOICECOMMAND,
 	.key_code[2] = KEY_VOLUMEUP,
 	.key_code[3] = KEY_VOLUMEDOWN,
-#endif
 #endif
 	.key_code[4] = 0,
 	.key_code[5] = 0,
@@ -1644,13 +1639,10 @@ static void *def_msm8952_wcd_mbhc_cal(void)
 		return NULL;
 
 #define S(X, Y) ((WCD_MBHC_CAL_PLUG_TYPE_PTR(msm8952_wcd_cal)->X) = (Y))
-#ifdef CONFIG_MACH_XIAOMI_C6
-	S(v_hs_max, 1600);
 #ifdef CONFIG_MACH_XIAOMI_MARKW
 	S(v_hs_max, 1600);
-#else
+#elif defined(CONFIG_MACH_XIAOMI_C6)
 	S(v_hs_max, 1500);
-#endif
 #endif
 #undef S
 #define S(X, Y) ((WCD_MBHC_CAL_BTN_DET_PTR(msm8952_wcd_cal)->X) = (Y))
@@ -1674,17 +1666,6 @@ static void *def_msm8952_wcd_mbhc_cal(void)
 	 * 210-290 == Button 2
 	 * 360-680 == Button 3
 	 */
-#if defined(CONFIG_MACH_XIAOMI_C6)
-	btn_low[0] = 73;
-	btn_high[0] = 73;
-	btn_low[1] = 233;
-	btn_high[1] = 233;
-	btn_low[2] = 438;
-	btn_high[2] = 438;
-	btn_low[3] = 438;
-	btn_high[3] = 438;
-	btn_low[4] = 438;
-	btn_high[4] = 438;
 #if defined(CONFIG_MACH_XIAOMI_MARKW)
 	btn_low[0] = 25;
 	btn_high[0] = 75;
@@ -1696,7 +1677,7 @@ static void *def_msm8952_wcd_mbhc_cal(void)
 	btn_high[3] = 510;
 	btn_low[4] = 530;
 	btn_high[4] = 540;
-#else
+#elif defined(CONFIG_MACH_XIAOMI_C6)
 	btn_low[0] = 75;
 	btn_high[0] = 75;
 	btn_low[1] = 150;
@@ -1707,7 +1688,6 @@ static void *def_msm8952_wcd_mbhc_cal(void)
 	btn_high[3] = 450;
 	btn_low[4] = 500;
 	btn_high[4] = 500;
-#endif
 #endif
 
 	return msm8952_wcd_cal;
