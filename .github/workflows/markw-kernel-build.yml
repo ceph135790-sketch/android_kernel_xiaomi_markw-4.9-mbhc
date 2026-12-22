@@ -174,8 +174,8 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
-            INSTALL_MOD_PATH=out/modules_install modules_install
-          MODULE_FILE="$(find out/modules_install -type f -name diagchar.ko -print -quit)"
+            INSTALL_MOD_PATH="$GITHUB_WORKSPACE/out/modules_install" modules_install
+          MODULE_FILE="$(find "$GITHUB_WORKSPACE/out/modules_install" -type f -name diagchar.ko -print -quit)"
           test -n "$MODULE_FILE"
           test -n "$(modinfo -F signer "$MODULE_FILE")"
           modinfo "$MODULE_FILE" | grep -E '^(filename|vermagic|signer|sig_key|sig_hashalgo):'
@@ -190,7 +190,7 @@ jobs:
           cp out/vmlinux artifacts/ 2>/dev/null || true
           cp out/techpack/audio/asoc/msm8952.o artifacts/ 2>/dev/null || true
           cp out/techpack/audio/asoc/msm8952.i artifacts/ 2>/dev/null || true
-          MODULE_FILE="$(find out/modules_install -type f -name diagchar.ko -print -quit)"
+          MODULE_FILE="$(find "$GITHUB_WORKSPACE/out/modules_install" -type f -name diagchar.ko -print -quit)"
           test -n "$MODULE_FILE"
           cp "$MODULE_FILE" artifacts/vendor/lib/modules/diagchar.ko
           printf 'source_commit=%s\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
