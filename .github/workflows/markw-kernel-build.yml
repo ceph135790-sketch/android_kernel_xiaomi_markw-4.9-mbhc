@@ -81,9 +81,25 @@ jobs:
           grep -Fq 'btn_high[0] = 75;' "$PREPROCESSED"
           grep -Fq 'btn_low[4] = 530;' "$PREPROCESSED"
           grep -Fq 'btn_high[4] = 540;' "$PREPROCESSED"
-          grep -Fq '.key_code[1] = BTN_1' "$PREPROCESSED"
-          grep -Fq 'v_hs_max' "$PREPROCESSED"
-          echo "Markw MBHC assignments are present after preprocessing."
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path("out/techpack/audio/asoc/msm8952.i").read_text(errors="replace")
+          required = {
+              "button 0 low": r"btn_low\\[0\\]\\s*=\\s*25\\s*;",
+              "button 0 high": r"btn_high\\[0\\]\\s*=\\s*75\\s*;",
+              "button 4 low": r"btn_low\\[4\\]\\s*=\\s*530\\s*;",
+              "button 4 high": r"btn_high\\[4\\]\\s*=\\s*540\\s*;",
+              "Markw keycode 1 (BTN_1)": r"\\.key_code\\[1\\]\\s*=\\s*257\\b",
+              "Markw keycode 2 (BTN_2)": r"\\.key_code\\[2\\]\\s*=\\s*258\\b",
+              "Markw headset voltage 1600": r"v_hs_max\\)\\s*=\\s*\\(1600\\)",
+          }
+          missing = [name for name, pattern in required.items()
+                     if not re.search(pattern, text)]
+          if missing:
+              raise SystemExit("Missing preprocessed Markw settings: " + ", ".join(missing))
+          print("Verified preprocessed Markw MBHC thresholds, keycodes and v_hs_max.")
+          PY
 
       - name: Build compressed kernel with appended DTB
         run: |
