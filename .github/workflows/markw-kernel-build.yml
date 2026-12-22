@@ -81,7 +81,7 @@ jobs:
       - name: Configure Markw defconfig
         run: |
           set -euo pipefail
-          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             markw_defconfig
@@ -96,7 +96,7 @@ jobs:
       - name: Verify the Markw preprocessor branch
         run: |
           set -euo pipefail
-          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             techpack/audio/asoc/msm8952.i
@@ -129,7 +129,7 @@ jobs:
       - name: Build compressed kernel with appended DTB
         run: |
           set -euo pipefail
-          make -j2 O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+          make -j2 O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             Image.gz-dtb
@@ -140,11 +140,11 @@ jobs:
       - name: Build and sign kernel modules
         run: |
           set -euo pipefail
-          make -j2 O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+          make -j2 O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             modules
-          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-androidkernel- \
             CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
             INSTALL_MOD_PATH=out/modules_install modules_install
