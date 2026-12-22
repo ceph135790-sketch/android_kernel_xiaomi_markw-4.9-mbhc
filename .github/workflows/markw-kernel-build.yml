@@ -107,17 +107,17 @@ jobs:
           from pathlib import Path
           text = Path("out/techpack/audio/asoc/msm8952.i").read_text(errors="replace")
           required = {
-              "button 0 low": r"btn_low\\[0\\]\\s*=\\s*25\\s*;",
-              "button 0 high": r"btn_high\\[0\\]\\s*=\\s*75\\s*;",
-              "button 1 low": r"btn_low\\[1\\]\\s*=\\s*200\\s*;",
-              "button 1 high": r"btn_high\\[1\\]\\s*=\\s*225\\s*;",
-              "button 2 low": r"btn_low\\[2\\]\\s*=\\s*325\\s*;",
-              "button 2 high": r"btn_high\\[2\\]\\s*=\\s*450\\s*;",
-              "button 3 low": r"btn_low\\[3\\]\\s*=\\s*500\\s*;",
-              "button 3 high": r"btn_high\\[3\\]\\s*=\\s*510\\s*;",
-              "button 4 low": r"btn_low\\[4\\]\\s*=\\s*530\\s*;",
-              "button 4 high": r"btn_high\\[4\\]\\s*=\\s*540\\s*;",
-              "Markw max headset voltage": r"v_hs_max[\\s\\S]{0,256}?1600",
+              "button 0 low": r"btn_low\[0\]\s*=\s*25\s*;",
+              "button 0 high": r"btn_high\[0\]\s*=\s*75\s*;",
+              "button 1 low": r"btn_low\[1\]\s*=\s*200\s*;",
+              "button 1 high": r"btn_high\[1\]\s*=\s*225\s*;",
+              "button 2 low": r"btn_low\[2\]\s*=\s*325\s*;",
+              "button 2 high": r"btn_high\[2\]\s*=\s*450\s*;",
+              "button 3 low": r"btn_low\[3\]\s*=\s*500\s*;",
+              "button 3 high": r"btn_high\[3\]\s*=\s*510\s*;",
+              "button 4 low": r"btn_low\[4\]\s*=\s*530\s*;",
+              "button 4 high": r"btn_high\[4\]\s*=\s*540\s*;",
+              "Markw max headset voltage": r"v_hs_max[\s\S]{0,256}?1600",
           }
           missing = [name for name, pattern in required.items()
                      if not re.search(pattern, text)]
@@ -158,9 +158,9 @@ jobs:
           cp out/techpack/audio/asoc/msm8952.o artifacts/ 2>/dev/null || true
           cp out/techpack/audio/asoc/msm8952.i artifacts/ 2>/dev/null || true
           cp out/drivers/char/diag/diagchar.ko artifacts/vendor/lib/modules/
-          printf 'source_commit=%s\\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
-          printf 'toolchain=Android 15 Clang r522817 + AOSP GCC 4.9 binutils\\n' >> artifacts/BUILD-INFO.txt
-          printf 'module_signature=CONFIG_MODULE_SIG_ALL; signed by this build, private key not exported\\n' >> artifacts/BUILD-INFO.txt
+          printf 'source_commit=%s\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
+          printf 'toolchain=Android 15 Clang r522817 + AOSP GCC 4.9 binutils\n' >> artifacts/BUILD-INFO.txt
+          printf 'module_signature=CONFIG_MODULE_SIG_ALL; signed by this build, private key not exported\n' >> artifacts/BUILD-INFO.txt
           (cd artifacts && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 
       - name: Upload kernel build artifacts
