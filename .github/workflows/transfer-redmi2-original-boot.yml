@@ -1,4 +1,4 @@
-name: Transfer Redmi-2 original boot image
+name: Transfer Redmi-2 ramoops logs
 
 on:
   push:
@@ -13,48 +13,39 @@ permissions:
 
 jobs:
   transfer:
-    name: Verify and export original Redmi-2 boot image
+    name: Verify and export Redmi-2 ramoops logs
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
-      - name: Download and verify release asset
+      - name: Download and verify ramoops release asset
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p work/extracted output
+          mkdir -p output/ramoops-firstboot
 
-          ASSET_URL="https://github.com/ceph135790-sketch/android_kernel_xiaomi_markw-4.9-mbhc/releases/download/redmi-4-test/boot-redmi2-original.zip"
-          curl --fail --location --retry 3 --retry-all-errors "$ASSET_URL" -o work/boot-redmi2-original.zip
+          ASSET_URL="https://github.com/ceph135790-sketch/android_kernel_xiaomi_markw-4.9-mbhc/releases/download/redmi-4-test/ramoops-firstboot.zip"
+          curl --fail --location --retry 3 --retry-all-errors "$ASSET_URL" -o output/ramoops-firstboot.zip
 
-          echo "a38f7a46ef9ffa405dc1ce822c06eec330187c73cd59e90761bc63bbbf7f7557  work/boot-redmi2-original.zip" | sha256sum --check
-          unzip -l work/boot-redmi2-original.zip
-          unzip -q work/boot-redmi2-original.zip -d work/extracted
+          echo "97772b17d83b81a3bd4faffd1efbbb9b09832240cf76c752edb0d89d5f3389c3  output/ramoops-firstboot.zip" | sha256sum --check
+          unzip -l output/ramoops-firstboot.zip
+          unzip -q output/ramoops-firstboot.zip -d output/ramoops-firstboot
 
-          mapfile -d '' images < <(find work/extracted -type f -iname '*.img' -print0)
-          if [[ "${#images[@]}" -ne 1 ]]; then
-            echo "Expected exactly one .img file in the release ZIP; found ${#images[@]}." >&2
-            find work/extracted -type f -printf '%p (%s bytes)\n' >&2
-            exit 1
-          fi
+          echo "=== EXTRACTED FILES ==="
+          find output/ramoops-firstboot -type f -printf '%p (%s bytes)\n'
+          test "$(find output/ramoops-firstboot -type f | wc -l)" -eq 2
 
-          IMAGE="${images[0]}"
-          ACTUAL_SIZE="$(stat -c '%s' "$IMAGE")"
-          test "$ACTUAL_SIZE" = "67108864"
-          echo "c0cf5a42fe34f8d2a1a7f1ced30a57a74e9518bee1498bf30758dd1c1c224fe0  $IMAGE" | sha256sum --check
-
-          cp "$IMAGE" output/boot-redmi2-original.img
           {
             echo "release=redmi-4-test"
-            echo "asset=boot-redmi2-original.zip"
-            echo "archive_sha256=a38f7a46ef9ffa405dc1ce822c06eec330187c73cd59e90761bc63bbbf7f7557"
-            echo "image_size=$ACTUAL_SIZE"
-            sha256sum output/boot-redmi2-original.img
+            echo "asset=ramoops-firstboot.zip"
+            echo "archive_sha256=97772b17d83b81a3bd4faffd1efbbb9b09832240cf76c752edb0d89d5f3389c3"
+            echo "=== extracted file hashes ==="
+            find output/ramoops-firstboot -type f -print0 | sort -z | xargs -0 sha256sum
           } > output/verification.txt
 
-      - name: Upload verified original boot image
+      - name: Upload ramoops logs
         uses: actions/upload-artifact@v4
         with:
-          name: redmi2-original-boot-${{ github.run_number }}
+          name: redmi2-ramoops-firstboot-${{ github.run_number }}
           path: output/
           if-no-files-found: error
           retention-days: 7
