@@ -1,6 +1,11 @@
 name: Transfer Redmi-2 original boot image
 
 on:
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/transfer-redmi2-original-boot.yml"
   workflow_dispatch:
 
 permissions:
