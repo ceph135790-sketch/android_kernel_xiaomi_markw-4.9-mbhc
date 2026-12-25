@@ -1,0 +1,55 @@
+name: Transfer Redmi-2 original boot image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  transfer:
+    name: Verify and export original Redmi-2 boot image
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Download and verify release asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/extracted output
+
+          ASSET_URL="https://github.com/ceph135790-sketch/android_kernel_xiaomi_markw-4.9-mbhc/releases/download/redmi-4-test/boot-redmi2-original.zip"
+          curl --fail --location --retry 3 --retry-all-errors "$ASSET_URL" -o work/boot-redmi2-original.zip
+
+          echo "a38f7a46ef9ffa405dc1ce822c06eec330187c73cd59e90761bc63bbbf7f7557  work/boot-redmi2-original.zip" | sha256sum --check
+          unzip -l work/boot-redmi2-original.zip
+          unzip -q work/boot-redmi2-original.zip -d work/extracted
+
+          mapfile -d '' images < <(find work/extracted -type f -iname '*.img' -print0)
+          if [[ "${#images[@]}" -ne 1 ]]; then
+            echo "Expected exactly one .img file in the release ZIP; found ${#images[@]}." >&2
+            find work/extracted -type f -printf '%p (%s bytes)\n' >&2
+            exit 1
+          fi
+
+          IMAGE="${images[0]}"
+          ACTUAL_SIZE="$(stat -c '%s' "$IMAGE")"
+          test "$ACTUAL_SIZE" = "67108864"
+          echo "c0cf5a42fe34f8d2a1a7f1ced30a57a74e9518bee1498bf30758dd1c1c224fe0  $IMAGE" | sha256sum --check
+
+          cp "$IMAGE" output/boot-redmi2-original.img
+          {
+            echo "release=redmi-4-test"
+            echo "asset=boot-redmi2-original.zip"
+            echo "archive_sha256=a38f7a46ef9ffa405dc1ce822c06eec330187c73cd59e90761bc63bbbf7f7557"
+            echo "image_size=$ACTUAL_SIZE"
+            sha256sum output/boot-redmi2-original.img
+          } > output/verification.txt
+
+      - name: Upload verified original boot image
+        uses: actions/upload-artifact@v4
+        with:
+          name: redmi2-original-boot-${{ github.run_number }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
