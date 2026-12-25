@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/markw-kernel-build.yml"
       - "techpack/audio/asoc/msm8952.c"
+      - "fs/pstore/ram.c"
       - "arch/arm64/configs/markw_defconfig"
       - "arch/arm64/Kconfig.platforms"
       - "arch/arm64/Makefile"
@@ -116,6 +117,20 @@ jobs:
           grep -q '^CONFIG_MODULE_SIG_FORCE=y$' out/.config
           grep -q '^CONFIG_MODULE_SIG_ALL=y$' out/.config
           grep -q '^CONFIG_DIAG_CHAR=m$' out/.config
+
+      - name: Verify Markw ramoops reserved-memory defaults
+        run: |
+          set -euo pipefail
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-androidkernel- \
+            CROSS_COMPILE_ARM32=arm-linux-androidkernel- \
+            fs/pstore/ram.i
+          PREPROCESSED=out/fs/pstore/ram.i
+          test -s "$PREPROCESSED"
+          grep -Fq 'static unsigned long long mem_address = 0x9ff00000;' "$PREPROCESSED"
+          grep -Fq 'static ulong mem_size = 0x100000;' "$PREPROCESSED"
+          grep -Fq 'static ulong ramoops_console_size = 256*1024UL;' "$PREPROCESSED"
+          echo "Verified Markw ramoops uses reserved region 0x9ff00000-0x9fffffff (1 MiB) with 256 KiB console."
 
       - name: Verify the Markw preprocessor branch
         run: |
