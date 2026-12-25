@@ -13,39 +13,40 @@ permissions:
 
 jobs:
   transfer:
-    name: Verify and export Redmi-2 ramoops logs
+    name: Verify and export Redmi-2 SysRq ramoops logs
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
-      - name: Download and verify ramoops release asset
+      - name: Download and verify SysRq release asset
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p output/ramoops-firstboot
+          mkdir -p output/ramoops-sysrq-test
 
-          ASSET_URL="https://github.com/ceph135790-sketch/android_kernel_xiaomi_markw-4.9-mbhc/releases/download/redmi-4-test/ramoops-firstboot.zip"
-          curl --fail --location --retry 3 --retry-all-errors "$ASSET_URL" -o output/ramoops-firstboot.zip
+          ASSET_URL="https://github.com/ceph135790-sketch/android_kernel_xiaomi_markw-4.9-mbhc/releases/download/redmi-4-test/ramoops-sysrq-test.zip"
+          curl --fail --location --retry 3 --retry-all-errors "$ASSET_URL" -o output/ramoops-sysrq-test.zip
 
-          echo "97772b17d83b81a3bd4faffd1efbbb9b09832240cf76c752edb0d89d5f3389c3  output/ramoops-firstboot.zip" | sha256sum --check
-          unzip -l output/ramoops-firstboot.zip
-          unzip -q output/ramoops-firstboot.zip -d output/ramoops-firstboot
+          echo "b2b0b4c89e978f0849f933ccbb8029fdb5d317d3645b20e8a32113b5d62e1929  output/ramoops-sysrq-test.zip" | sha256sum --check
+          unzip -l output/ramoops-sysrq-test.zip
+          unzip -q output/ramoops-sysrq-test.zip -d output/ramoops-sysrq-test
 
           echo "=== EXTRACTED FILES ==="
-          find output/ramoops-firstboot -type f -printf '%p (%s bytes)\n'
-          test "$(find output/ramoops-firstboot -type f | wc -l)" -eq 2
+          find output/ramoops-sysrq-test -type f -printf '%p (%s bytes)\n'
+          test -s "$(find output/ramoops-sysrq-test -type f -name 'dmesg-ramoops-0' -print -quit)"
+          test -s "$(find output/ramoops-sysrq-test -type f -name 'dmesg-ramoops-1' -print -quit)"
 
           {
             echo "release=redmi-4-test"
-            echo "asset=ramoops-firstboot.zip"
-            echo "archive_sha256=97772b17d83b81a3bd4faffd1efbbb9b09832240cf76c752edb0d89d5f3389c3"
+            echo "asset=ramoops-sysrq-test.zip"
+            echo "archive_sha256=b2b0b4c89e978f0849f933ccbb8029fdb5d317d3645b20e8a32113b5d62e1929"
             echo "=== extracted file hashes ==="
-            find output/ramoops-firstboot -type f -print0 | sort -z | xargs -0 sha256sum
+            find output/ramoops-sysrq-test -type f -print0 | sort -z | xargs -0 sha256sum
           } > output/verification.txt
 
-      - name: Upload ramoops logs
+      - name: Upload SysRq ramoops logs
         uses: actions/upload-artifact@v4
         with:
-          name: redmi2-ramoops-firstboot-${{ github.run_number }}
+          name: redmi2-ramoops-sysrq-test-${{ github.run_number }}
           path: output/
           if-no-files-found: error
           retention-days: 7
